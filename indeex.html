@@ -1,0 +1,450 @@
+# 🥑 SlimIQ — Coach de IA para Emagrecimento
+
+SaaS completo de emagrecimento com inteligência artificial. Construído com Next.js 14, Prisma, Supabase, Stripe e Claude AI.
+
+---
+
+## 🚀 Do zero ao ar em 30 minutos
+
+### Pré-requisitos
+- Node.js 20+
+- Conta no [Supabase](https://supabase.com) (banco de dados — grátis)
+- Conta no [Stripe](https://stripe.com) (pagamentos)
+- Conta no [Resend](https://resend.com) (e-mails — grátis)
+- Conta no [Google Cloud Console](https://console.cloud.google.com) (login social — grátis)
+- Conta no [Anthropic](https://console.anthropic.com) (IA — pago por uso)
+- Conta no [Railway](https://railway.app) (hospedagem — ~US$ 5/mês)
+
+---
+
+## PASSO 1 — Banco de dados (Supabase)
+
+1. Acesse [supabase.com](https://supabase.com) → **New Project**
+2. Escolha um nome e senha forte para o banco
+3. Aguarde o projeto ser criado (~2 min)
+4. Vá em **Settings → Database → Connection string → URI**
+5. Copie a URI (substitua `[YOUR-PASSWORD]` pela senha que você definiu)
+
+```
+DATABASE_URL="postgresql://postgres:[SUA_SENHA]@db.[ID_PROJETO].supabase.co:5432/postgres"
+```
+
+---
+
+## PASSO 2 — Login com Google (OAuth)
+
+1. Acesse [console.cloud.google.com](https://console.cloud.google.com)
+2. Crie um novo projeto ou use um existente
+3. Vá em **APIs & Services → Credentials → Create Credentials → OAuth 2.0 Client ID**
+4. Tipo: **Web Application**
+5. Em **Authorized redirect URIs**, adicione:
+   - `https://SEU_DOMINIO.railway.app/api/auth/callback/google`
+   - `http://localhost:3000/api/auth/callback/google` (para desenvolvimento)
+6. Copie o **Client ID** e **Client Secret**
+
+```
+GOOGLE_CLIENT_ID="xxxx.apps.googleusercontent.com"
+GOOGLE_CLIENT_SECRET="GOCSPX-xxxx"
+```
+
+---
+
+## PASSO 3 — Stripe (Pagamentos)
+
+1. Acesse [dashboard.stripe.com](https://dashboard.stripe.com)
+2. **Developers → API Keys** → copie a **Secret key** e **Publishable key**
+
+### Criar os 3 produtos/planos:
+
+3. Vá em **Products → Add Product**
+
+**Produto 1: SlimIQ Starter**
+- Nome: `SlimIQ Starter`
+- Preço: `29.90` BRL · Recorrente · Mensal
+- Copie o **Price ID** (começa com `price_`)
+
+**Produto 2: SlimIQ Pro**
+- Nome: `SlimIQ Pro`
+- Preço: `59.90` BRL · Recorrente · Mensal
+- Copie o **Price ID**
+
+**Produto 3: SlimIQ Elite**
+- Nome: `SlimIQ Elite`
+- Preço: `99.90` BRL · Recorrente · Mensal
+- Copie o **Price ID**
+
+4. Configure o **Customer Portal**:
+   - Vá em **Settings → Customer portal → Activate**
+   - Habilite: Cancelamento, Atualização de plano, Gestão de métodos de pagamento
+
+### Webhook (para produção no Railway):
+
+5. Vá em **Developers → Webhooks → Add endpoint**
+6. URL: `https://SEU_DOMINIO.railway.app/api/webhook`
+7. Eventos a selecionar:
+   - `checkout.session.completed`
+   - `customer.subscription.updated`
+   - `customer.subscription.deleted`
+   - `invoice.payment_failed`
+8. Copie o **Signing secret** (começa com `whsec_`)
+
+```
+STRIPE_SECRET_KEY="sk_live_xxxx"
+STRIPE_WEBHOOK_SECRET="whsec_xxxx"
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_live_xxxx"
+STRIPE_PRICE_BASIC="price_xxxx"
+STRIPE_PRICE_PRO="price_xxxx"
+STRIPE_PRICE_ELITE="price_xxxx"
+```
+
+---
+
+## PASSO 4 — Resend (E-mails)
+
+1. Acesse [resend.com](https://resend.com) → **API Keys → Create API Key**
+2. Vá em **Domains → Add Domain** e adicione seu domínio
+3. Configure os registros DNS indicados (TXT, MX)
+
+```
+RESEND_API_KEY="re_xxxx"
+FROM_EMAIL="noreply@seudominio.com.br"
+```
+
+> ⚠️ Sem domínio verificado, use `onboarding@resend.dev` para testes (só envia para o próprio email)
+
+---
+
+## PASSO 5 — Anthropic (IA do Coach)
+
+1. Acesse [console.anthropic.com](https://console.anthropic.com)
+2. **API Keys → Create Key**
+3. Adicione créditos (mínimo US$ 5 para começar)
+
+```
+ANTHROPIC_API_KEY="sk-ant-xxxx"
+```
+
+> 💡 Custo estimado: ~US$ 0,01 por conversa com o coach. Com 500 usuários ativos, ~US$ 50-100/mês.
+
+---
+
+## PASSO 6 — Configurar variáveis locais
+
+```bash
+# Clone o projeto
+git clone https://github.com/SEU_USUARIO/slimiq.git
+cd slimiq
+
+# Copie o arquivo de exemplo
+cp .env.example .env
+
+# Edite o .env com todas as variáveis dos passos anteriores
+nano .env  # ou use VS Code: code .env
+```
+
+Preencha **todas** as variáveis no `.env`:
+
+```env
+DATABASE_URL="postgresql://..."
+NEXTAUTH_SECRET="rode: openssl rand -base64 32"
+NEXTAUTH_URL="http://localhost:3000"
+GOOGLE_CLIENT_ID="..."
+GOOGLE_CLIENT_SECRET="..."
+STRIPE_SECRET_KEY="sk_test_..."  # use sk_test_ para dev
+STRIPE_WEBHOOK_SECRET="whsec_..."
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..."
+STRIPE_PRICE_BASIC="price_..."
+STRIPE_PRICE_PRO="price_..."
+STRIPE_PRICE_ELITE="price_..."
+ANTHROPIC_API_KEY="sk-ant-..."
+RESEND_API_KEY="re_..."
+FROM_EMAIL="noreply@seudominio.com.br"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+NEXT_PUBLIC_APP_NAME="SlimIQ"
+```
+
+---
+
+## PASSO 7 — Rodar localmente
+
+```bash
+# Instalar dependências
+npm install
+
+# Criar tabelas no banco
+npx prisma db push
+
+# Popular banco com dados iniciais (planos + admin)
+npm run db:seed
+
+# Iniciar servidor de desenvolvimento
+npm run dev
+```
+
+Acesse: **http://localhost:3000** 🎉
+
+### Testar pagamentos localmente:
+
+```bash
+# Terminal separado — instale o Stripe CLI
+brew install stripe/stripe-cli/stripe  # macOS
+# ou baixe em: https://stripe.com/docs/stripe-cli
+
+stripe login
+stripe listen --forward-to localhost:3000/api/webhook
+```
+
+Use o cartão de teste: `4242 4242 4242 4242` (qualquer data/CVV)
+
+---
+
+## PASSO 8 — Deploy no Railway (PRODUÇÃO)
+
+### 8.1 — Subir código no GitHub
+
+```bash
+git init
+git add .
+git commit -m "feat: SlimIQ inicial"
+git remote add origin https://github.com/SEU_USUARIO/slimiq.git
+git push -u origin main
+```
+
+### 8.2 — Criar projeto no Railway
+
+1. Acesse [railway.app](https://railway.app) → **New Project**
+2. **Deploy from GitHub repo** → selecione o repositório `slimiq`
+3. Railway detecta automaticamente o Dockerfile ✅
+
+### 8.3 — Adicionar banco de dados
+
+1. No projeto Railway → **+ New** → **Database** → **Add PostgreSQL**
+2. O Railway cria automaticamente a variável `DATABASE_URL` no serviço ✅
+
+### 8.4 — Configurar variáveis de ambiente
+
+1. Clique no serviço principal → **Variables**
+2. Adicione **todas** as variáveis do `.env` (exceto `DATABASE_URL` que já foi criada):
+
+```
+NEXTAUTH_SECRET=resultado_do_openssl_rand
+NEXTAUTH_URL=https://SEU_APP.railway.app
+GOOGLE_CLIENT_ID=xxxx
+GOOGLE_CLIENT_SECRET=xxxx
+STRIPE_SECRET_KEY=sk_live_xxxx
+STRIPE_WEBHOOK_SECRET=whsec_xxxx
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_xxxx
+STRIPE_PRICE_BASIC=price_xxxx
+STRIPE_PRICE_PRO=price_xxxx
+STRIPE_PRICE_ELITE=price_xxxx
+ANTHROPIC_API_KEY=sk-ant-xxxx
+RESEND_API_KEY=re_xxxx
+FROM_EMAIL=noreply@seudominio.com.br
+NEXT_PUBLIC_APP_URL=https://SEU_APP.railway.app
+NEXT_PUBLIC_APP_NAME=SlimIQ
+NODE_ENV=production
+```
+
+### 8.5 — Rodar migrations em produção
+
+1. No Railway → serviço principal → **Settings → Deploy → Start Command**:
+
+```bash
+npx prisma migrate deploy && npx prisma db seed && node server.js
+```
+
+> Na primeira deploy. Depois mude para apenas: `node server.js`
+
+### 8.6 — Domínio customizado (opcional mas recomendado)
+
+1. Railway → Settings → Domains → **Generate Domain** (grátis com `.railway.app`)
+2. Ou adicione seu domínio próprio → configure o CNAME no seu DNS
+
+### 8.7 — Atualizar Google OAuth com URL de produção
+
+1. Volte ao [Google Cloud Console](https://console.cloud.google.com)
+2. Adicione `https://seudominio.com.br/api/auth/callback/google` nas URIs autorizadas
+
+### 8.8 — Atualizar Stripe Webhook com URL de produção
+
+1. Stripe → Developers → Webhooks → edite o endpoint
+2. Troque para: `https://seudominio.com.br/api/webhook`
+
+---
+
+## ✅ Checklist final de produção
+
+- [ ] `.env` com todas as variáveis preenchidas
+- [ ] `npx prisma db push` rodou sem erros
+- [ ] `npm run db:seed` rodou (criou planos e admin)
+- [ ] Login com Google funcionando
+- [ ] Checkout Stripe funcionando (use cartão de teste)
+- [ ] Webhook Stripe recebendo eventos
+- [ ] E-mail de boas-vindas chegando
+- [ ] Domínio configurado e HTTPS ativo
+- [ ] Variável `NEXTAUTH_URL` com domínio de produção
+
+---
+
+## 👤 Acesso admin
+
+Após o seed, faça login com o email `admin@slimiq.com.br`.
+
+Para se tornar admin, execute no Supabase SQL Editor:
+```sql
+UPDATE "User" SET role = 'ADMIN' WHERE email = 'seu@email.com';
+```
+
+Acesse: `https://seudominio.com.br/admin`
+
+---
+
+## 💰 Estratégia de aquisição de clientes
+
+### Baseado nos livros A Vaca Roxa + Os Segredos do Lobo:
+
+**Semana 1-2 — Validação rápida:**
+- Poste no Instagram/TikTok um vídeo curto mostrando o chat com o Coach IA
+- Entre em grupos de WhatsApp de academia, dieta, emagrecimento
+- Ofereça os 7 dias grátis como gancho — zero risco para o lead
+
+**Semana 3-4 — Prova social:**
+- Colete depoimentos dos primeiros 5 usuários que tiverem resultado
+- Use esses depoimentos como conteúdo orgânico
+- O Coach IA é a Vaca Roxa: ninguém no Brasil oferece isso por R$ 59/mês
+
+**Mês 2+ — Escala:**
+- Tráfego pago no Meta Ads com criativo mostrando o chat real
+- Parceria com personal trainers (eles indicam, ganham comissão)
+- SEO: posts sobre "como perder peso com IA", "coach de emagrecimento virtual"
+
+**Linha Reta nos 3 Dez:**
+- 1º Dez (certeza no produto): vídeo do chat funcionando em tempo real
+- 2º Dez (certeza em você): depoimentos reais + número de usuários
+- 3º Dez (certeza no momento): "7 dias grátis, cancele quando quiser"
+
+---
+
+## 🔧 Manutenção e monitoramento
+
+### Ver logs no Railway:
+```
+Railway → Seu serviço → Deployments → View Logs
+```
+
+### Ver banco de dados:
+```bash
+npx prisma studio  # interface visual local
+```
+
+### Atualizar o app após mudanças:
+```bash
+git add . && git commit -m "feat: nova funcionalidade" && git push
+# Railway faz deploy automático ao detectar novo commit ✅
+```
+
+### Backup automático:
+- Supabase faz backup diário automático no plano gratuito ✅
+
+---
+
+## 📊 Custos estimados (mensal)
+
+| Serviço | Custo | Notas |
+|---------|-------|-------|
+| Railway | ~US$ 10-15 | App + PostgreSQL |
+| Anthropic API | ~US$ 20-80 | Depende do uso |
+| Resend | Grátis | Até 3.000 emails/mês |
+| Supabase | Grátis | Até 500MB |
+| Stripe | 3,99% + R$ 0,39/transação | Só paga se vender |
+| **Total** | **~R$ 200-400/mês** | |
+
+### Break-even:
+- Com apenas **7 clientes Pro** (R$ 59,90) você cobre todos os custos
+- Com **50 clientes Pro** = **R$ 2.995/mês líquido**
+
+---
+
+## 🏗️ Estrutura do projeto
+
+```
+slimiq/
+├── src/
+│   ├── app/
+│   │   ├── page.tsx              # Landing page (/)
+│   │   ├── login/                # Página de login
+│   │   ├── onboarding/           # Configuração inicial (3 passos)
+│   │   ├── pricing/              # Página de preços
+│   │   ├── checkout/             # Redirecionamento Stripe
+│   │   ├── dashboard/            # App principal (protegido)
+│   │   │   ├── page.tsx          # Home com KPIs
+│   │   │   ├── coach/            # Chat com IA
+│   │   │   ├── meals/            # Diário alimentar
+│   │   │   ├── workouts/         # Planos de treino
+│   │   │   ├── progress/         # Gráfico de peso
+│   │   │   └── billing/          # Assinatura
+│   │   ├── admin/                # Painel admin
+│   │   └── api/
+│   │       ├── auth/             # NextAuth
+│   │       ├── chat/             # Chat com Claude AI
+│   │       ├── checkout/         # Stripe checkout
+│   │       ├── webhook/          # Stripe webhooks
+│   │       ├── billing/portal/   # Stripe portal
+│   │       ├── user/
+│   │       │   ├── onboarding/   # Salvar perfil
+│   │       │   ├── weight/       # Log de peso
+│   │       │   └── meals/        # Log de refeições
+│   │       └── health/           # Health check
+│   ├── components/
+│   │   ├── landing/LandingPage.tsx
+│   │   └── dashboard/
+│   │       ├── DashboardSidebar.tsx
+│   │       └── DashboardHeader.tsx
+│   └── lib/
+│       ├── auth.ts               # NextAuth config
+│       ├── prisma.ts             # Prisma client
+│       ├── stripe.ts             # Stripe helpers
+│       ├── email.ts              # Resend emails
+│       └── ai-coach.ts           # Claude AI coach
+├── prisma/
+│   ├── schema.prisma             # Schema do banco
+│   └── seed.ts                   # Dados iniciais
+├── server.js                     # Servidor + cron jobs
+├── Dockerfile                    # Container para Railway
+├── railway.json                  # Config Railway
+├── .env.example                  # Template de variáveis
+└── README.md                     # Este arquivo
+```
+
+---
+
+## 🆘 Problemas comuns
+
+**"PrismaClientKnownRequestError" ao iniciar:**
+```bash
+npx prisma generate
+npx prisma db push
+```
+
+**"NEXTAUTH_SECRET is not set":**
+```bash
+openssl rand -base64 32  # copie o resultado para .env
+```
+
+**Webhook Stripe não chegando localmente:**
+```bash
+stripe listen --forward-to localhost:3000/api/webhook
+# copie o webhook signing secret que aparece e atualize STRIPE_WEBHOOK_SECRET
+```
+
+**Login Google retorna erro de redirect:**
+- Verifique se `NEXTAUTH_URL` está correto (sem barra no final)
+- Verifique se a URI de callback está cadastrada no Google Console
+
+**Deploy Railway falha:**
+- Verifique se todas as variáveis de ambiente estão configuradas
+- Veja os logs: Railway → Deployments → View Logs
+
+---
+
+Construído com ❤️ usando Next.js, Prisma, Stripe, Claude AI e Resend.
